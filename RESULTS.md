@@ -45,7 +45,19 @@ Train: 4 snapshots (15 Mar to 13 Jun 2011), 19,146 rows, 65.9% churn. Test: cuto
 | Random Forest | 0.735 | 0.721 | 0.866 | 0.786 | 0.791 |
 | **XGBoost (selected)** | 0.716 | 0.689 | 0.907 | 0.783 | 0.796 |
 
-## Things to be honest about
+## Precision@K on the held-out period
+
+The test cutoff was 11 September 2011 (5,256 customers). Each model ranks the same population by its risk score in descending order. Score ties preserve the order in the saved holdout file. Precision@K is the share of the first K customers who made no purchase within 90 days.
+
+| Contact limit | XGBoost | Recency baseline |
+|---:|---:|---:|
+| 200 | 92.0% (184/200) | 93.5% (187/200) |
+| 500 | 91.2% (456/500) | 90.6% (453/500) |
+| 1,000 | 87.1% (871/1,000) | 87.9% (879/1,000) |
+
+Recency leads at 200 and 1,000, while XGBoost leads at 500. This evaluates risk-only rankings. The deployed planner also uses estimated customer value, and its campaign economics are simulated.
+
+## Limitations and interpretation
 
 1. **The ML model beats the recency-only baseline by little**: +0.027 F1, +0.033 ROC-AUC. Most of the signal is "how recently did they buy". Frequency is the most important feature in XGBoost (41%), then one-time-buyer flag (17%).
 2. **Accuracy is weak against the obvious guess**: always predicting "churn" gives 56.4% accuracy on the test period; the model gives 71.6%.

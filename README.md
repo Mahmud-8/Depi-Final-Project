@@ -2,6 +2,8 @@
 
 A Streamlit dashboard and an offline ML pipeline built on the **Online Retail II** dataset (UCI). The focus is **customer retention**: which customers are about to stop buying, how much a win-back campaign could earn or lose, and what to offer them. It answers four business questions: where does revenue come from, which customer groups exist, which customers are likely to stop buying in the next 90 days, and what should the retention team do about it.
 
+[Project repository](https://github.com/Mahmud-8/Depi-Final-Project)
+
 ## Dashboard pages
 
 | Page | What it shows |
@@ -9,22 +11,24 @@ A Streamlit dashboard and an offline ML pipeline built on the **Online Retail II
 | Overview | Revenue, orders, customers, average order value, segment and churn-risk snapshot |
 | Sales Analysis | Month filter, top products, top countries |
 | Customer Segmentation | RFM + K-Means segments, segment actions, customer lookup |
-| Churn Prediction | Label definition, metrics, ROC / confusion matrix, model comparison, retention priority list |
+| Churn Prediction | Label definition, model metrics, Precision@K, and the shared campaign planner |
 | Customer Prediction | Score one customer, an uploaded transactions file, or an existing customer ID |
-| Retention Playbook | Campaign ROI calculator (with discount sensitivity), back-test by risk decile, monthly cohort retention table, products bought together, first-order products that lead to a second order |
+| Retention Playbook | Shared campaign planner and CSV export, risk-decile back-test, cohort retention and product analysis |
 
 ## Method in short
 
 1. **Cleaning:** remove duplicates, missing Customer ID / Description, cancelled invoices, non-positive quantity or price, and non-product codes.
 2. **Segmentation:** RFM per customer, `log1p` + `StandardScaler`, K-Means with k chosen by silhouette score, rule-based segment names (`segment_rules.py`).
-3. **Churn:** label = no purchase in the next 90 days after a cutoff. Features use only data before the cutoff. Four training snapshots, one later test cutoff, grouped cross-validation, best model chosen by cross-validated F1.
+3. **Churn.** The label is no purchase in the next 90 days after a cutoff. Features use purchases before the cutoff. The model is selected by grouped CV F1 on the training snapshots, with grouped CV ROC-AUC as the tie-break. A later holdout measures performance.
+4. **Campaign.** Both pages use the same ranked roster. Priority is churn score × estimated 90-day revenue, where revenue is historical spend × 90 ÷ max(tenure days, 90). The planner takes the top K, compares reminder and discount on that roster, and exports the selected offer with the same customers.
 
 ## Documents
 
 | Document | What it is |
 |---|---|
-| [`docs/Technical_Report.pdf`](docs/Technical_Report.pdf) (also `.docx`) | Technical report: problem, data cleaning, EDA, features, models, evaluation, challenges, limitations, future work |
+| [Technical report PDF](docs/Technical_Report.pdf) and [editable Word file](docs/Technical_Report.docx) | Data cleaning, EDA, feature engineering, model evaluation, campaign method and limitations |
 | [`docs/Customer Intelligence System.pptx`](docs/Customer%20Intelligence%20System.pptx) | Business presentation: problem, target audience, solution, ROI, limitations, future works |
+| [`docs/Retention_Campaign_Demo.mp4`](docs/Retention_Campaign_Demo.mp4) | Recorded dashboard walkthrough from contact limit to campaign CSV |
 | [`RESULTS.md`](RESULTS.md) | Real numbers from the run on Online Retail II |
 | [`docs/PROJECT_DOCUMENTATION.md`](docs/PROJECT_DOCUMENTATION.md) | Project structure and workflow notes (see Appendix A) |
 
@@ -32,13 +36,19 @@ A Streamlit dashboard and an offline ML pipeline built on the **Online Retail II
 
 Full numbers and caveats: [`RESULTS.md`](RESULTS.md). In short: 5,852 customers, XGBoost churn model F1 0.783 / ROC-AUC 0.796 on the held-out period, against 0.756 / 0.763 for a recency-only baseline. The model helps, but only a little more than "who bought recently".
 
+In the risk-only Precision@K comparison, Recency leads at 200 and 1,000 contacts. XGBoost leads at 500. The campaign roster also considers customer value.
+
 ## Run it
 
-```bash
-pip install -r requirements.txt
-python build_results.py path/to/online_retail_II.xlsx   # builds the result files (Windows: build_results.bat)
-streamlit run app.py                                    # Windows: run_app.bat
+```powershell
+git clone https://github.com/Mahmud-8/Depi-Final-Project.git
+cd Depi-Final-Project
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m streamlit run app.py
 ```
+
+On macOS and Linux, use `.venv/bin/python` for the last two commands. The repository includes result files so the dashboard runs directly after installing dependencies. To rebuild them, download [Online Retail II](https://archive.ics.uci.edu/dataset/502/online%2Bretail%2Bii) and run `python build_results.py path/to/online_retail_II.xlsx` with the environment's Python.
 
 Without the generated result files the app opens a **Dashboard Preview**. Its values are illustrative, not real results.
 
@@ -66,6 +76,7 @@ python -m pytest tests -q     # runs on a small synthetic dataset, no real data 
 | `app.py` | Dashboard entry point and preview fallback |
 | `demo_dashboard.py` | Preview shown when result files are absent |
 | `page_*.py` | The six dashboard pages |
+| `campaign_panel.py` | Shared campaign controls, offer comparison, contact preview and CSV export |
 | `retention_extras.py` | Cohort table, products bought together, first-order products, campaign ROI, risk-decile back-test |
 | `pipeline.py` | Cleaning, RFM, K-Means, churn labels, training, evaluation |
 | `segment_rules.py` | The one rule that names K-Means clusters |

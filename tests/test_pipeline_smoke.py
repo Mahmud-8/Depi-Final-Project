@@ -80,6 +80,7 @@ def test_full_pipeline_writes_artifacts(raw, tmp_path):
         assert (tmp_path / config.ARTIFACTS[key][0]).exists(), key
     meta = json.loads((tmp_path / config.ARTIFACTS["churn_meta"][0]).read_text())
     assert meta["best_model"] in meta["cv_f1"]                       # winner chosen by cross-validation
+    assert meta["cv_roc_auc"].keys() == meta["cv_f1"].keys()
     assert meta["target"].endswith("90 days)")
     rfm = pd.read_csv(tmp_path / config.ARTIFACTS["rfm"][0])
     assert {n.split(" (Cluster")[0] for n in rfm["Segment"].unique()} <= ALLOWED_SEGMENTS
@@ -123,6 +124,29 @@ def test_campaign_roi_logic():
     with_discount = retention_extras.campaign_roi(scores, 2, 1, 0.2, 0.5, 0.3)
     assert with_discount["net"] < r["net"]                            # a discount always costs something
     assert retention_extras.campaign_roi(scores, 4, 1, 0, 0.5, 0.3)["customers"] == 4
+
+
+def test_shared_campaign_roster_and_small_contact_limit():
+    scores = pd.DataFrame({"Customer ID": [101, 102, 103], "ChurnProbability": [0.9, 0.4, 0.5],
+                           "Monetary": [100, 700, 200], "TenureDays": [90, 90, 90]})
+    selected = retention_extras.select_campaign_customers(scores, 2)
+    assert selected["Customer ID"].tolist() == [102, 103]
+    for discount in (0, 0.1):
+        from_scores = retention_extras.campaign_roi(scores, 2, 1, discount, 0.15, 0.3)
+        from_selection = retention_extras.estimate_campaign_roi(selected, 1, discount, 0.15, 0.3)
+        pd.testing.assert_frame_equal(selected, from_scores["targets"])
+        assert from_scores["net"] == from_selection["net"]
+    assert len(retention_extras.select_campaign_customers(scores, 1000)) == 3
+
+
+def test_precision_at_k_preserves_row_order_at_score_ties():
+    predictions = pd.DataFrame({"Churn_True": [1, 0, 1, 0],
+                                "xgb": [0.9, 0.8, 0.8, 0.1],
+                                "baseline": [0.4, 0.1, 0.9, 0.2]})
+    result = retention_extras.precision_at_k(predictions, {"XGBoost": "xgb", "Recency": "baseline"}, (2, 3, 5))
+    assert result["Contact limit"].tolist() == [2, 3]
+    assert result["XGBoost"].tolist() == [0.5, 2 / 3]
+    assert result["Recency"].tolist() == [1, 2 / 3]
 
 
 def test_lift_table_top_decile_is_riskiest():

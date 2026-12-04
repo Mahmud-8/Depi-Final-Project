@@ -99,20 +99,29 @@ def expected_value_90d(scores: pd.DataFrame) -> pd.Series:
     return scores["Monetary"] / span * 90
 
 
+def select_campaign_customers(scores: pd.DataFrame, contact_limit: int) -> pd.DataFrame:
+    """Return up to contact_limit customers ordered by churn score times estimated 90-day value."""
+    ranked = scores.assign(Value90=expected_value_90d(scores))
+    ranked["Priority"] = ranked["ChurnProbability"].clip(0, 1) * ranked["Value90"]
+    return ranked.sort_values("Priority", ascending=False, kind="stable").head(max(0, contact_limit))
+
+
 def campaign_roi(scores: pd.DataFrame, n_target: int, contact_cost: float, discount: float,
                  save_rate: float, margin: float) -> dict:
-    """Expected result of contacting the `n_target` customers with the highest (churn probability x value).
+    """Estimate campaign returns for the highest-priority customers."""
+    targets = select_campaign_customers(scores, n_target)
+    return estimate_campaign_roi(targets, contact_cost, discount, save_rate, margin)
+
+
+def estimate_campaign_roi(t: pd.DataFrame, contact_cost: float, discount: float,
+                          save_rate: float, margin: float) -> dict:
+    """Estimate returns for an already selected roster.
 
     Assumptions (all inputs, none measured from the data):
       save_rate: share of would-be churners the offer wins back
       discount:  offer size as a share of revenue; everyone targeted who buys gets it
       margin:    gross margin before the discount
     """
-    d = scores.copy()
-    d["Value90"] = expected_value_90d(d)
-    p = d["ChurnProbability"].clip(0, 1)
-    d["Priority"] = p * d["Value90"]
-    t = d.sort_values("Priority", ascending=False).head(int(n_target)).copy()
     p = t["ChurnProbability"].clip(0, 1)
     saved_revenue = float((p * save_rate * t["Value90"]).sum())
     saved_profit = saved_revenue * (margin - discount)
@@ -122,6 +131,16 @@ def campaign_roi(scores: pd.DataFrame, n_target: int, contact_cost: float, disco
     return {"customers": int(len(t)), "expected_saved_customers": float((p * save_rate).sum()),
             "saved_revenue": saved_revenue, "saved_profit": saved_profit, "cost": cost, "net": net,
             "roi": (net / cost) if cost > 0 else float("nan"), "targets": t}
+
+
+def precision_at_k(test_pred: pd.DataFrame, score_columns: dict[str, str],
+                   sizes: tuple[int, ...] = (200, 500, 1000)) -> pd.DataFrame:
+    """Compare risk-only rankings on one holdout, with file order breaking score ties."""
+    rows = {"Contact limit": [k for k in sizes if 0 < k <= len(test_pred)]}
+    for label, column in score_columns.items():
+        ordered = test_pred.sort_values(column, ascending=False, kind="stable")["Churn_True"]
+        rows[label] = [ordered.head(k).mean() for k in rows["Contact limit"]]
+    return pd.DataFrame(rows)
 
 
 def lift_table(test_pred: pd.DataFrame, model_col: str, deciles: int = 10) -> pd.DataFrame:

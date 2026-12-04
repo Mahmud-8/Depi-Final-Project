@@ -1,5 +1,6 @@
 # never upload these
 venv/
+.venv/
 __pycache__/
 *.pyc
 # the raw dataset and the big cleaned file are NOT needed online

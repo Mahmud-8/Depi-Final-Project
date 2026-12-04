@@ -2,7 +2,7 @@
 
 **Project type:** Data Analytics and Machine Learning Dashboard  
 **Application:** Streamlit  
-**Repository:** https://github.com/hagar271/customer_intelligence_project  
+**Repository:** https://github.com/Mahmud-8/Depi-Final-Project
 **Dataset:** UCI Online Retail II (transaction-level retail data)
 
 > **Documentation note:** This document describes the project structure and intended analytical workflow. Exact model scores, final segment profiles, and business findings should be taken from a successful run of the pipeline on the dataset. If the dashboard is in preview mode, its illustrative values are not real model outputs.
@@ -224,13 +224,9 @@ The precise package versions should be taken from requirements.txt in the reposi
 
 ## 9. Running the Project
 
-Refer to the repository README and dependency file for the current setup. The documented Windows workflow is:
+Follow the [clean-clone instructions](../README.md#run-it) to create a virtual environment, install the requirements and launch Streamlit. The saved results in `artifacts/` are enough to run the dashboard and reproduce the recorded campaign workflow. To regenerate those results, download Online Retail II and run `build_results.py` with the local workbook path.
 
-1. Place the original online_retail_II.xlsx file beside build_results.bat on the local computer.
-2. Run build_results.bat to build analytical outputs and model artifacts.
-3. Run run_app.bat, or launch the app in the configured environment using streamlit run app.py.
-4. Confirm the dashboard is showing generated results rather than preview mode.
-5. Keep the original dataset and raw transaction-level exports out of the public repository.
+For a release smoke check, open the Retention Playbook, set a contact limit and choose an offer. Check that the selected customer count matches the CSV row count. Open Churn Prediction and export again with the same settings. Confirm that the two exports contain the same rows in the same order.
 
 Generated files may include RFM/customer tables, sales aggregates, churn evaluation files, and serialized models. Check the actual pipeline output and README for the authoritative list.
 
@@ -246,7 +242,7 @@ Generated files may include RFM/customer tables, sales aggregates, churn evaluat
 
 ## 11. Repository and References
 
-- **Source code:** https://github.com/hagar271/customer_intelligence_project
+- **Source code:** https://github.com/Mahmud-8/Depi-Final-Project
 - **Dataset reference:** UCI Machine Learning Repository, Online Retail II dataset.
 - **Run instructions:** see the repository README.md and requirements.txt.
 
@@ -273,18 +269,22 @@ Generated files may include RFM/customer tables, sales aggregates, churn evaluat
 | Churn features | Computed only from purchases before the cutoff: Recency, Frequency, Monetary, AvgOrderValue, TotalItems, UniqueProducts, TenureDays, AvgDaysBetweenPurchases, Orders_Last90d, IsOneTimeBuyer. |
 | Split | 4 training snapshots 30 days apart; the test cutoff is one horizon later, so train and test label windows do not overlap. |
 | Models | Logistic Regression, Decision Tree, Random Forest, optional XGBoost, plus a Recency-only baseline. Tuned with GridSearchCV (F1) using StratifiedGroupKFold grouped by customer. |
-| Model selection | The best model is the one with the highest cross-validated F1 on the training snapshots (ties broken by test ROC-AUC). The test period is used only to report performance. |
+| Model selection | The best model is the one with the highest cross-validated F1 on the training snapshots (ties broken by cross-validated ROC-AUC on the same training folds). The test period is used only to report performance. |
 | Risk levels | Low below 0.4, Medium 0.4 to 0.7, High 0.7 and above (decision threshold 0.5). |
-| Known limits | "No purchase in 90 days" is a proxy for churn. "Revenue at risk" = past Monetary x churn probability, a ranking heuristic, not a forecast. |
+| Known limits | "No purchase in 90 days" is a proxy for churn. Campaign priority uses churn score times estimated 90-day revenue. Campaign profit is an assumption-based simulation. |
 
 ## Appendix B. Retention extension and results on the real data
 
 **Retention Playbook page** (`page_retention.py`, logic in `retention_extras.py`):
-- *Campaign ROI calculator:* ranks customers by churn probability x estimated 90-day revenue, then estimates revenue kept, cost and net profit from four user assumptions (contact cost, discount, win-back rate, gross margin). Includes a discount sensitivity table and a back-test by risk decile on the held-out period.
+- *Campaign planner:* Churn Prediction and Retention Playbook both use the same controls and roster. Estimate the 90-day value as historical spend multiplied by 90 and divided by the greater of tenure days and 90. Rank customers by churn score times that value and keep the top K up to the contact limit. Both offer scenarios, the on-screen roster and the selected offer CSV use those same customers.
+- *Precision@K:* compare risk-only rankings on the held-out September 2011 snapshot. XGBoost versus Recency is 92.0% versus 93.5% at 200, 91.2% versus 90.6% at 500 and 87.1% versus 87.9% at 1,000. See [RESULTS.md](../RESULTS.md) for the definition and counts.
+- *Demo workflow:* set the contact limit, compare reminder and discount, select the campaign and export the roster. The risk-decile back-test remains available below the planner.
 - *Cohort retention table:* share of each first-purchase month cohort that buys again n months later.
 - *Products bought together:* pairs with lift on invoices of 2 to 40 items, over the 300 most frequent products.
 - *First-order products:* which products in a first order are followed by a second order (association only).
 
 **Real-data results:** see `RESULTS.md` (run on the full Online Retail II file, 4 Dec 2026). Headline: XGBoost F1 0.783 and ROC-AUC 0.796 on the test period, versus 0.756 and 0.763 for the recency-only baseline.
+
+**Recorded walkthrough:** [Retention Campaign Demo](Retention_Campaign_Demo.mp4).
 
 **Limits:** the ROI calculator uses assumed inputs, not measured campaign results. Churn here means 90 days without a purchase, which is a proxy for leaving. The dataset belongs to one UK-based online retailer.

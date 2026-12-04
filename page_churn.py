@@ -7,8 +7,8 @@ from sklearn.metrics import (accuracy_score, average_precision_score, brier_scor
                              f1_score, precision_recall_curve, precision_score, recall_score,
                              roc_auc_score, roc_curve)
 
-import charts, data_loader, predict, segments
-from utils import fmt_money, fmt_pct, page_header, show_chart
+import campaign_panel, charts, data_loader, predict, retention_extras, segments
+from utils import fmt_pct, page_header, show_chart
 
 PROBA_PREFIX = "proba__"
 BASELINE_PREFIX = "Baseline"
@@ -142,9 +142,27 @@ def render():
         comparison.index.name = "Model"
         show = comparison.sort_values([c for c in ["F1", "ROC-AUC"] if c in comparison.columns], ascending=False)
         st.dataframe(show.round(3))
-        st.caption(f"**Selected model: {best}** — chosen by F1-score, then ROC-AUC (not by Accuracy alone). "
+        st.caption(f"**Selected model: {best}** — selected by training-fold CV F1. The tie-break uses CV ROC-AUC on the same training folds. "
                    "The Baseline (Recency only) is a reference and is not eligible.")
         show_chart(charts.metrics_bar(comparison))
+
+    if test_pred is not None:
+        baseline_col = next((c for c in test_pred if c.startswith(PROBA_PREFIX + BASELINE_PREFIX)), None)
+        xgb_col = PROBA_PREFIX + "XGBoost"
+        if baseline_col and xgb_col in test_pred:
+            st.subheader("Precision@K at campaign sizes")
+            results = retention_extras.precision_at_k(
+                test_pred, {"XGBoost": xgb_col, "Recency baseline": baseline_col}
+            )
+            if results.empty:
+                st.info("The held-out period has fewer than 200 customers.")
+            else:
+                for model_name in ("XGBoost", "Recency baseline"):
+                    results[model_name] = results[model_name].map("{:.1%}".format)
+                st.dataframe(results, hide_index=True)
+            st.caption("Share of the top K customers who made no purchase in the next 90 days. "
+                       "Each model ranks by its risk score on the same holdout. "
+                       "The campaign planner also uses customer value.")
 
     if importance is not None and {"Feature", "Importance"} <= set(importance.columns):
         st.subheader("What drives the prediction?")
@@ -166,23 +184,4 @@ def render():
     else:
         st.info("Segment information is not available in the scores file.")
 
-    st.subheader("🎯 Who should we contact first?")
-    st.caption("Ranked by **revenue at risk** = past spending × churn score. Download the list for the retention team.")
-    if "Monetary" in scores.columns:
-        pool = scores[scores["Risk"].isin(["High", "Medium"])].copy()
-        f1_, f2_ = st.columns([2, 1])
-        seg_options = sorted(pool["Segment"].dropna().unique())
-        chosen = f1_.multiselect("Filter by segment (optional)", seg_options)
-        top_n = f2_.slider("Rows to show", 10, 100, 20, 10)
-        if chosen:
-            pool = pool[pool["Segment"].isin(chosen)]
-        pool["Revenue at risk (£)"] = pool["Monetary"] * pool["ChurnProbability"]
-        pool = pool.sort_values("Revenue at risk (£)", ascending=False)
-        cols = [c for c in ["Customer ID", "Segment", "Risk", "ChurnProbability", "Recency", "Frequency",
-                            "Monetary", "Revenue at risk (£)"] if c in pool.columns]
-        st.dataframe(pool[cols].head(top_n).round(2), hide_index=True)
-        st.caption(f"{len(pool):,} customers match · total revenue at risk: {fmt_money(pool['Revenue at risk (£)'].sum())}")
-        st.download_button("⬇️ Download the full list (CSV)", pool[cols].round(4).to_csv(index=False).encode("utf-8"),
-                           file_name="retention_priority_list.csv", mime="text/csv")
-    else:
-        st.info("The scores file has no 'Monetary' column, so the priority list cannot be built.")
+    campaign_panel.render(scores)

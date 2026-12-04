@@ -240,13 +240,17 @@ def run_pipeline(source, out_dir, horizon_days: int = 90, n_train_snapshots: int
 
     cv = StratifiedGroupKFold(n_splits=5, shuffle=True, random_state=RANDOM_STATE)
     cands = _candidates(fast, use_xgb)
-    fitted, cv_f1 = {}, {}
+    fitted, cv_f1, cv_roc_auc = {}, {}, {}
     for i, (name, (pipe, grid)) in enumerate(cands.items()):
         progress(0.45 + 0.35 * i / len(cands), f"Training and tuning: {name}…")
-        gs = GridSearchCV(pipe, grid, cv=cv, scoring="f1", n_jobs=-1)
+        gs = GridSearchCV(pipe, grid, cv=cv, scoring=("f1", "roc_auc"), refit="f1", n_jobs=-1)
         gs.fit(X_train, y_train, groups=groups)
         fitted[name] = gs.best_estimator_
         cv_f1[name] = float(gs.best_score_)
+        cv_roc_auc[name] = float(gs.cv_results_["mean_test_roc_auc"][gs.best_index_])
+
+    best_name = max(fitted, key=lambda name: (cv_f1[name], cv_roc_auc[name]))
+    best_model = fitted[best_name]
 
     baseline = Pipeline([
         ("select", ColumnTransformer([("recency", "passthrough", ["Recency"])])),
@@ -268,9 +272,6 @@ def run_pipeline(source, out_dir, horizon_days: int = 90, n_train_snapshots: int
     comparison = pd.DataFrame(rows).set_index("Model")
     comparison["F1 gap (train-test)"] = comparison["Train F1"] - comparison["F1"]
 
-    # The winner is picked by cross-validated F1 on the TRAINING data; the test period is only used to report it.
-    best_name = max(fitted, key=lambda n: (cv_f1[n], comparison.loc[n, "ROC-AUC"]))
-    best_model = fitted[best_name]
     est = best_model.named_steps["model"]
     if hasattr(est, "feature_importances_"):
         importance, imp_type = pd.Series(est.feature_importances_, index=FEATURE_COLS), "feature_importance"
@@ -282,8 +283,9 @@ def run_pipeline(source, out_dir, horizon_days: int = 90, n_train_snapshots: int
     metric_cols = ["Accuracy", "Precision", "Recall", "F1", "ROC-AUC"]
     meta = {
         "best_model": best_name, "feature_columns": FEATURE_COLS,
-        "selection": "highest cross-validated F1 on the training snapshots",
+        "selection": "highest training-fold CV F1, with training-fold CV ROC-AUC as the tie-break",
         "cv_f1": {n: round(v, 4) for n, v in cv_f1.items()},
+        "cv_roc_auc": {n: round(v, 4) for n, v in cv_roc_auc.items()},
         "target": f"Churn (1 = no purchase in the next {horizon_days} days)",
         "horizon_days": horizon_days, "decision_threshold": THRESHOLD,
         "train_cutoff": str(train_cutoffs[-1].date()), "train_cutoffs": [str(c.date()) for c in train_cutoffs],
