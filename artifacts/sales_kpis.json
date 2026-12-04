@@ -1,0 +1,11 @@
+{
+  "revenue": 17068582.737000003,
+  "orders": 36594,
+  "customers": 5852,
+  "aov": 466.4311837186425,
+  "one_time_buyers_pct": 0.27648667122351334,
+  "date_min": "2009-12-01T07:45:00",
+  "date_max": "2011-12-09T12:50:00",
+  "partial_last_month": true,
+  "last_month": "2011-12-01T00:00:00"
+}

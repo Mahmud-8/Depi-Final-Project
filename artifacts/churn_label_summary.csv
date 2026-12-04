@@ -1,0 +1,3 @@
+Set,Cutoff,Customers,Churned,ChurnRate
+Train,2011-03-15 to 2011-06-13 (4 snapshots),19146,12623,0.6593022041157421
+Test,2011-09-11,5256,2967,0.5644977168949772

@@ -1,0 +1,11 @@
+Feature,Importance,Type
+Recency,0.10937259,feature_importance
+Frequency,0.41069764,feature_importance
+Monetary,0.015938299,feature_importance
+AvgOrderValue,0.016813459,feature_importance
+TotalItems,0.104223415,feature_importance
+UniqueProducts,0.015959065,feature_importance
+TenureDays,0.013651915,feature_importance
+AvgDaysBetweenPurchases,0.035224825,feature_importance
+Orders_Last90d,0.11051875,feature_importance
+IsOneTimeBuyer,0.16760005,feature_importance

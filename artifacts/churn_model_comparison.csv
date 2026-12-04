@@ -1,0 +1,6 @@
+Model,Accuracy,Precision,Recall,F1,ROC-AUC,Train F1,F1 gap (train-test)
+Baseline (Recency only),0.7002,0.6992,0.8227,0.756,0.7626,0.7845,0.0285
+Logistic Regression,0.7236,0.7387,0.7897,0.7633,0.7893,0.791,0.0276
+Decision Tree,0.7232,0.7113,0.8578,0.7777,0.7708,0.8186,0.0409
+Random Forest,0.7346,0.7205,0.8655,0.7864,0.7913,0.9028,0.1164
+XGBoost,0.7161,0.6889,0.9066,0.7829,0.7957,0.8524,0.0695

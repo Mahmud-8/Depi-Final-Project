@@ -1,0 +1,53 @@
+{
+  "best_model": "XGBoost",
+  "feature_columns": [
+    "Recency",
+    "Frequency",
+    "Monetary",
+    "AvgOrderValue",
+    "TotalItems",
+    "UniqueProducts",
+    "TenureDays",
+    "AvgDaysBetweenPurchases",
+    "Orders_Last90d",
+    "IsOneTimeBuyer"
+  ],
+  "selection": "highest cross-validated F1 on the training snapshots",
+  "cv_f1": {
+    "Logistic Regression": 0.79,
+    "Decision Tree": 0.8126,
+    "Random Forest": 0.8082,
+    "XGBoost": 0.8338
+  },
+  "target": "Churn (1 = no purchase in the next 90 days)",
+  "horizon_days": 90,
+  "decision_threshold": 0.5,
+  "train_cutoff": "2011-06-13",
+  "train_cutoffs": [
+    "2011-03-15",
+    "2011-04-14",
+    "2011-05-14",
+    "2011-06-13"
+  ],
+  "test_cutoff": "2011-09-11",
+  "risk_thresholds": {
+    "low_max": 0.4,
+    "high_min": 0.7
+  },
+  "sklearn_version": "1.7.2",
+  "test_metrics": {
+    "Accuracy": 0.7161,
+    "Precision": 0.6889,
+    "Recall": 0.9066,
+    "F1": 0.7829,
+    "ROC-AUC": 0.7957
+  },
+  "baseline_metrics": {
+    "Accuracy": 0.7002,
+    "Precision": 0.6992,
+    "Recall": 0.8227,
+    "F1": 0.756,
+    "ROC-AUC": 0.7626
+  },
+  "brier_score": 0.1949
+}
