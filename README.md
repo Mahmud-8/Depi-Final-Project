@@ -2,6 +2,8 @@
 
 A Streamlit dashboard and an offline ML pipeline built on the **Online Retail II** dataset (UCI). The focus is **customer retention**: which customers are about to stop buying, how much a win-back campaign could earn or lose, and what to offer them. It answers four business questions: where does revenue come from, which customer groups exist, which customers are likely to stop buying in the next 90 days, and what should the retention team do about it.
 
+**Live dashboard:** https://depi-customer-intelligence.streamlit.app
+
 [Project repository](https://github.com/Mahmud-8/Depi-Final-Project)
 
 ## Team
