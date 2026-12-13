@@ -2,6 +2,7 @@
 venv/
 .venv/
 __pycache__/
+.pytest_cache/
 *.pyc
 # the raw dataset and the big cleaned file are NOT needed online
 *.xlsx
@@ -11,3 +12,7 @@ clean_online_retail.csv
 .DS_Store
 Thumbs.db
 .streamlit/secrets.toml
+# Office lock files created while a document is open
+~$*
+# private presentation prep notes (not for the public repo)
+prep/
