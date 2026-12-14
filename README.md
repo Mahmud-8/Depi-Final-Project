@@ -33,7 +33,7 @@ DEPI graduation project by Hager Khaled Abdelaati Eltpakh, Bassuony Ahmed Bassuo
 | Document | What it is |
 |---|---|
 | [Technical report PDF](docs/Technical_Report.pdf) and [editable Word file](docs/Technical_Report.docx) | Data cleaning, EDA, feature engineering, model evaluation, campaign method and limitations |
-| [Non-technical presentation for submission](docs/Business_Presentation.pptx) | 16 main slides with Arabic speaker notes timed for about 16 minutes, covering the business problem, proposed solution, campaign method, embedded demo on slide 13 and pilot decision, plus 3 backup slides for questions |
+| [Non-technical presentation for submission](docs/Business_Presentation.pptx) | 16 main slides with Arabic speaker notes timed for about 16 minutes, covering the business problem, target audience, competitors, proposed solution, campaign method, embedded demo on slide 12, go-to-market, pricing and pilot decision, plus 7 backup slides for questions |
 | [Extended presentation](docs/Customer%20Intelligence%20System.pptx) | Includes the technical appendix on data preparation, segmentation and model evaluation |
 | [`docs/Retention_Campaign_Demo.mp4`](docs/Retention_Campaign_Demo.mp4) | Silent 1-minute 43-second walkthrough with English captions covering sales, customer groups, campaign budgets, offer comparison and CSV export |
 | [`RESULTS.md`](RESULTS.md) | Real numbers from the run on Online Retail II |
